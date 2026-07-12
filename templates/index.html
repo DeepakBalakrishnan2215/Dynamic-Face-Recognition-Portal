@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraFace — Dynamic Face Recognition Portal</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0f0c1b;
+            --surface-color: rgba(30, 27, 57, 0.4);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary: #9b5de5;
+            --primary-glow: rgba(155, 93, 229, 0.4);
+            --secondary: #00f5d4;
+            --secondary-glow: rgba(0, 245, 212, 0.4);
+            --accent: #f15bb5;
+            --text-color: #f3f4f6;
+            --text-muted: #9ca3af;
+            --danger: #ff4757;
+            --success: #2ed573;
+            --warning: #ffa502;
+            --glass-blur: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(155, 93, 229, 0.15) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(0, 245, 212, 0.1) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: rgba(15, 12, 27, 0.6);
+            backdrop-filter: blur(var(--glass-blur));
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.25rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.5px;
+        }
+
+        .logo i {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.75rem;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            font-size: 0.875rem;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.4rem 0.8rem;
+            border-radius: 50px;
+            border: 1px solid var(--border-color);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-muted);
+            box-shadow: 0 0 8px var(--text-muted);
+        }
+
+        .dot.active {
+            background-color: var(--success);
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        .dot.warning {
+            background-color: var(--warning);
+            box-shadow: 0 0 10px var(--warning);
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2rem;
+            gap: 2rem;
+        }
+
+        .sidebar {
+            width: 260px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .nav-button {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .nav-button:hover {
+            color: var(--text-color);
+            background: rgba(255, 255, 255, 0.03);
+            border-color: var(--border-color);
+        }
+
+        .nav-button.active {
+            color: #fff;
+            background: linear-gradient(135deg, rgba(155, 93, 229, 0.2) 0%, rgba(0, 245, 212, 0.05) 100%);
+            border-color: rgba(155, 93, 229, 0.4);
+            box-shadow: 0 4px 20px rgba(155, 93, 229, 0.15);
+        }
+
+        .nav-button i {
+            font-size: 1.15rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-button.active i {
+            color: var(--secondary);
+            text-shadow: 0 0 10px var(--secondary-glow);
+        }
+
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            min-width: 0;
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            gap: 2rem;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass-card {
+            background: var(--surface-color);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-title i {
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, #8338ec 100%);
+            border: none;
+            color: #fff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--primary-glow);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.3);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 6px 20px rgba(255, 71, 87, 0.4);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--secondary) 0%, #00b4d8 100%);
+            color: #0f0c1b;
+            box-shadow: 0 4px 15px var(--secondary-glow);
+        }
+
+        .btn-accent:hover {
+            box-shadow: 0 6px 20px var(--secondary-glow);
+        }
+
+        /* Live feed stream layout */
+        .recognition-layout {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 2rem;
+        }
+
+        .video-feed-container {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #080610;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .video-feed-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 15px;
+        }
+
+        .video-placeholder {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.25rem;
+            color: var(--text-muted);
+        }
+
+        .video-placeholder i {
+            font-size: 4rem;
+            color: var(--primary);
+            opacity: 0.6;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 0.5; }
+        }
+
+        /* Timeline and Logs */
+        .timeline-container {
+            height: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .timeline-logs {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding-right: 0.5rem;
+        }
+
+        .timeline-logs::-webkit-scrollbar {
+            width: 6px;
+        }
+        .timeline-logs::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 10px;
+        }
+        .timeline-logs::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .log-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 10px 10px 0;
+            padding: 0.75rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            animation: slideIn 0.3s ease-out;
+            border: 1px solid var(--border-color);
+            border-left-width: 4px;
+        }
+
+        .log-item.recognized {
+            border-left-color: var(--success);
+        }
+
+        .log-item.unknown {
+            border-left-color: var(--danger);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .log-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .log-name {
+            font-weight: 600;
+        }
+
+        .log-accuracy {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .log-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        /* User registry grid */
+        .user-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .user-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .user-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(155, 93, 229, 0.3);
+            background: rgba(155, 93, 229, 0.03);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .user-avatar {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, rgba(155, 93, 229, 0.2) 0%, rgba(0, 245, 212, 0.2) 100%);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.75rem;
+            color: var(--secondary);
+            border: 2px solid var(--border-color);
+        }
+
+        .user-info h4 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .user-info p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .user-badge {
+            background: rgba(0, 245, 212, 0.1);
+            color: var(--secondary);
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            border: 1px solid rgba(0, 245, 212, 0.2);
+        }
+
+        .user-card-actions {
+            display: flex;
+            gap: 0.5rem;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        .user-card-actions button {
+            flex: 1;
+            padding: 0.5rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-color);
+        }
+
+        .user-card-actions .btn-cap-card:hover {
+            background: var(--secondary);
+            color: #0f0c1b;
+            border-color: var(--secondary);
+        }
+
+        .user-card-actions .btn-del-card:hover {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+        }
+
+        /* Registration form */
+        .register-form-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex: 1;
+        }
+
+        .form-group label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            background: rgba(15, 12, 27, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 8px rgba(155, 93, 229, 0.2);
+        }
+
+        /* Training HUD */
+        .training-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            gap: 1.5rem;
+            text-align: center;
+        }
+
+        .training-logo {
+            font-size: 4rem;
+            color: var(--secondary);
+            animation: rotate 4s linear infinite paused;
+        }
+
+        .training-logo.active {
+            animation-play-state: running;
+            color: var(--primary);
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .training-log-console {
+            width: 100%;
+            background: #080610;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            font-family: monospace;
+            padding: 1.25rem;
+            text-align: left;
+            max-height: 200px;
+            overflow-y: auto;
+            color: #00f5d4;
+            font-size: 0.85rem;
+        }
+
+        /* Slider Settings */
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .setting-row:last-child {
+            border-bottom: none;
+        }
+
+        .setting-info h5 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .setting-info p {
+            font-size: 0.825rem;
+            color: var(--text-muted);
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 200px;
+            height: 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .range-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .slider-value {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--secondary);
+            min-width: 40px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <i class="fa-solid fa-face-viewfinder"></i>
+            <span>AuraFace</span>
+        </div>
+        <div class="system-status">
+            <div class="status-indicator">
+                <div id="status-dot" class="dot"></div>
+                <span id="status-text">System Idle</span>
+            </div>
+            <div class="status-indicator">
+                <i class="fa-solid fa-database"></i>
+                <span id="user-count">0 Users</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <button class="nav-button active" onclick="switchTab('dashboard-tab')">
+                <i class="fa-solid fa-chart-line"></i> Live Dashboard
+            </button>
+            <button class="nav-button" onclick="switchTab('users-tab')">
+                <i class="fa-solid fa-user-gear"></i> User Registry
+            </button>
+            <button class="nav-button" onclick="switchTab('training-tab')">
+                <i class="fa-solid fa-brain"></i> Model Training
+            </button>
+            <button class="nav-button" onclick="switchTab('settings-tab')">
+                <i class="fa-solid fa-sliders"></i> Configuration
+            </button>
+        </div>
+
+        <div class="content-area">
+            
+            <!-- Dashboard Tab -->
+            <div id="dashboard-tab" class="tab-content active">
+                <div class="recognition-layout">
+                    
+                    <!-- Left: Camera Frame -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-camera"></i> Webcam Streaming</h3>
+                            <div class="feed-controls">
+                                <button id="btn-start-detect" class="btn" onclick="startRecognition()"><i class="fa-solid fa-play"></i> Start Recognition</button>
+                                <button id="btn-stop-stream" class="btn btn-secondary" style="display:none;" onclick="stopStreaming()"><i class="fa-solid fa-stop"></i> Stop</button>
+                            </div>
+                        </div>
+                        <div class="video-feed-container">
+                            <div id="video-placeholder" class="video-placeholder">
+                                <i class="fa-solid fa-video-slash"></i>
+                                <p>Webcam stream is currently inactive.</p>
+                                <button class="btn btn-secondary" onclick="startRecognition()">Activate Face Recognition</button>
+                            </div>
+                            <img id="video-feed" src="" alt="Live Video Feed" style="display:none;">
+                        </div>
+                    </div>
+
+                    <!-- Right: Live Activity Log -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Activity Log</h3>
+                            <button class="btn btn-secondary" onclick="clearLogs()"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                        </div>
+                        <div class="timeline-container">
+                            <div id="timeline-logs" class="timeline-logs">
+                                <!-- Log entries will spawn here -->
+                                <div class="video-placeholder" style="margin-top: 5rem;">
+                                    <p style="font-size:0.9rem;">Logs will populate as faces are recognized.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Users Tab -->
+            <div id="users-tab" class="tab-content">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fa-solid fa-users"></i> Registered Profiles</h3>
+                    </div>
+
+                    <!-- Add User Form -->
+                    <div class="register-form-box">
+                        <form id="add-user-form" onsubmit="registerUser(event)">
+                            <div class="form-row">
+                                <div class="form-group" style="flex: 0 0 120px;">
+                                    <label for="reg-id">User ID (Integer)</label>
+                                    <input type="number" id="reg-id" class="form-control" placeholder="e.g. 6" required min="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-name">Full Name</label>
+                                    <input type="text" id="reg-name" class="form-control" placeholder="Enter user's name" required>
+                                </div>
+                                <button type="submit" class="btn"><i class="fa-solid fa-user-plus"></i> Save User Profile</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Grid list of users -->
+                    <div id="user-grid" class="user-grid">
+                        <!-- User Cards will load here -->
+                    </div>
+                </div>
+
+                <!-- Custom Camera Capture Display Box -->
+                <div id="capture-container-card" class="glass-card" style="display:none; margin-top:20px;">
+                    <div class="card-header">
+                        <h3 class="card-title" style="color:var(--secondary);"><i class="fa-solid fa-circle-dot"></i> Capturing Dataset (ID: <span id="capturing-id-span"></span>)</h3>
+                        <button class="btn btn-secondary" onclick="stopStreaming()"><i class="fa-solid fa-circle-xmark"></i> Cancel Capture</button>
+                    </div>
+                    <div style="display: flex; gap: 2rem;">
+                        <div class="video-feed-container" style="flex:1.5; max-width: 500px; aspect-ratio:4/3;">
+                            <img id="capture-video-feed" src="" alt="Capture stream" style="width:100%; border-radius: 15px;">
+                        </div>
+                        <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap: 1rem;">
+                            <h4>Dataset Capture Rules:</h4>
+                            <p style="font-size:0.9rem; color:var(--text-muted);">Please look straight at the webcam. Turn your face slightly up, down, left, and right to record a robust dataset of 30 frames.</p>
+                            <div style="background:rgba(255,255,255,0.03); padding:1rem; border-radius:10px; border:1px solid var(--border-color);">
+                                <p style="font-size:0.9rem;">Status: <strong style="color:var(--secondary);" id="capture-progress-text">Active Stream</strong></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Training Tab -->
+            <div id="training-tab" class="tab-content">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fa-solid fa-brain"></i> Model Training</h3>
+                    </div>
+                    <div class="training-container">
+                        <div id="training-spinner" class="training-logo">
+                            <i class="fa-solid fa-circle-notch"></i>
+                        </div>
+                        <div class="training-info">
+                            <h3 id="training-status-header">Ready to train model</h3>
+                            <p style="color: var(--text-muted); font-size: 0.95rem; margin-top:0.5rem; max-width: 500px;">
+                                This will train the LBPH Face Recognizer model using the face images stored in the <code>dataset</code> folder.
+                            </p>
+                        </div>
+                        <button id="btn-train" class="btn btn-accent" onclick="triggerTraining()"><i class="fa-solid fa-gears"></i> Begin Training Process</button>
+                        
+                        <div id="training-console" class="training-log-console" style="display:none;">
+                            <!-- Output log -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div id="settings-tab" class="tab-content">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fa-solid fa-gear"></i> System Settings</h3>
+                    </div>
+                    
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <h5>LBPH Confidence Threshold</h5>
+                            <p>Adjust recognition sensitivity (Lower threshold = requires a stricter match).</p>
+                        </div>
+                        <div class="slider-wrapper">
+                            <input type="range" class="range-slider" id="threshold-slider" min="30" max="100" value="60" oninput="updateThreshold(this.value)">
+                            <span class="slider-value" id="threshold-val">60</span>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <h5>Webcam Stream Clean-Up</h5>
+                            <p>Forcibly release and close the OpenCV webcam channel.</p>
+                        </div>
+                        <button class="btn btn-secondary" onclick="stopStreaming()"><i class="fa-solid fa-power-off"></i> Release Camera</button>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <h5>Interactive Vibe Interface</h5>
+                            <p>Frontend interface Version 2.0 active.</p>
+                        </div>
+                        <span class="user-badge">Release v2.0.0</span>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let logsInterval = null;
+        let activeTab = 'dashboard-tab';
+
+        // Initialize user counts and configurations
+        document.addEventListener("DOMContentLoaded", () => {
+            loadUsers();
+            getSystemSettings();
+            
+            // Poll settings state periodically
+            setInterval(pollSystemState, 5000);
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(tabId).classList.add('active');
+            
+            // Find nav button with onclick calling this tabId and make it active
+            const navBtn = Array.from(document.querySelectorAll('.nav-button')).find(btn => btn.getAttribute('onclick').includes(tabId));
+            if (navBtn) navBtn.classList.add('active');
+
+            activeTab = tabId;
+
+            // If navigating away from dashboard, we can stop polling logs if needed
+            if (tabId !== 'dashboard-tab' && logsInterval) {
+                clearInterval(logsInterval);
+                logsInterval = null;
+            } else if (tabId === 'dashboard-tab' && !logsInterval && document.getElementById('video-feed').style.display !== 'none') {
+                startLogsPolling();
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch("/api/users");
+                const users = await res.json();
+                
+                // Update header counter
+                document.getElementById("user-count").innerText = `${users.length} Users`;
+                
+                // Build grid
+                const grid = document.getElementById("user-grid");
+                grid.innerHTML = "";
+
+                if (users.length === 0) {
+                    grid.innerHTML = `<div class="video-placeholder" style="grid-column: 1/-1; padding: 3rem;"><p>No profiles found. Add your first user above!</p></div>`;
+                    return;
+                }
+
+                // Suggest next ID to register
+                const maxId = users.reduce((max, u) => Math.max(max, parseInt(u.id) || 0), 0);
+                document.getElementById("reg-id").value = maxId + 1;
+
+                users.forEach(user => {
+                    const card = document.createElement("div");
+                    card.className = "user-card";
+                    card.innerHTML = `
+                        <div class="user-avatar">
+                            <i class="fa-solid fa-user-ninja"></i>
+                        </div>
+                        <div class="user-info">
+                            <h4>${user.name}</h4>
+                            <p>ID: ${user.id}</p>
+                        </div>
+                        <span class="user-badge"><i class="fa-regular fa-image"></i> ${user.image_count} / 30 photos</span>
+                        <div class="user-card-actions">
+                            <button class="btn-cap-card" title="Capture Faces" onclick="startCapture(${user.id})">
+                                <i class="fa-solid fa-camera-retro"></i> Capture
+                            </button>
+                            <button class="btn-del-card" title="Delete Profile" onclick="deleteUser('${user.id}')">
+                                <i class="fa-solid fa-trash-can"></i> Delete
+                            </button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (err) {
+                console.error("Error loading users:", err);
+            }
+        }
+
+        async function registerUser(e) {
+            e.preventDefault();
+            const id = document.getElementById("reg-id").value;
+            const name = document.getElementById("reg-name").value;
+
+            try {
+                const res = await fetch("/api/users", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id, name })
+                });
+                
+                if (res.ok) {
+                    document.getElementById("reg-name").value = "";
+                    loadUsers();
+                }
+            } catch (err) {
+                console.error("Error registering user:", err);
+            }
+        }
+
+        async function deleteUser(id) {
+            if (!confirm(`Are you sure you want to delete user ID ${id}? This deletes their profile and all associated face pictures.`)) return;
+
+            try {
+                const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
+                if (res.ok) {
+                    loadUsers();
+                }
+            } catch (err) {
+                console.error("Error deleting user:", err);
+            }
+        }
+
+        async function startRecognition() {
+            // Stop any ongoing capture stream
+            await stopStreaming();
+
+            // Set UI states
+            document.getElementById("video-placeholder").style.display = "none";
+            
+            const feedImg = document.getElementById("video-feed");
+            feedImg.src = "/api/stream/detect";
+            feedImg.style.display = "block";
+
+            document.getElementById("btn-start-detect").style.display = "none";
+            document.getElementById("btn-stop-stream").style.display = "inline-flex";
+
+            // Status Indicator update
+            const dot = document.getElementById("status-dot");
+            dot.className = "dot active";
+            document.getElementById("status-text").innerText = "Recognition Active";
+
+            startLogsPolling();
+        }
+
+        async function startCapture(userId) {
+            // Stop current webcam streams
+            await stopStreaming();
+
+            // Show capturing layout
+            document.getElementById("capture-container-card").style.display = "block";
+            document.getElementById("capturing-id-span").innerText = userId;
+            document.getElementById("capture-progress-text").innerText = "Streaming and Capturing...";
+            
+            const captureFeedImg = document.getElementById("capture-video-feed");
+            captureFeedImg.src = `/api/stream/capture/${userId}`;
+
+            // Status indicator update
+            const dot = document.getElementById("status-dot");
+            dot.className = "dot warning";
+            document.getElementById("status-text").innerText = "Capturing Face...";
+
+            // Smooth scroll to container
+            document.getElementById("capture-container-card").scrollIntoView({ behavior: 'smooth' });
+
+            // Check loop to auto-hide capture window when capture task terminates
+            let checkCount = 0;
+            const captureMonitor = setInterval(async () => {
+                checkCount++;
+                try {
+                    const res = await fetch("/api/settings");
+                    const state = await res.json();
+                    
+                    // Reload users to update card image counts
+                    loadUsers();
+
+                    if (state.active_mode !== "capture" || checkCount > 60) {
+                        clearInterval(captureMonitor);
+                        stopStreaming();
+                        alert(`Face capture finished for user ID ${userId}! The dataset directory has been successfully loaded.`);
+                    }
+                } catch (e) {
+                    clearInterval(captureMonitor);
+                }
+            }, 1500);
+        }
+
+        async function stopStreaming() {
+            try {
+                await fetch("/api/stream/stop");
+                
+                // Hide feeds, show placeholders
+                document.getElementById("video-feed").src = "";
+                document.getElementById("video-feed").style.display = "none";
+                document.getElementById("video-placeholder").style.display = "flex";
+
+                document.getElementById("capture-video-feed").src = "";
+                document.getElementById("capture-container-card").style.display = "none";
+
+                document.getElementById("btn-start-detect").style.display = "inline-flex";
+                document.getElementById("btn-stop-stream").style.display = "none";
+
+                // Status indicator reset
+                const dot = document.getElementById("status-dot");
+                dot.className = "dot";
+                document.getElementById("status-text").innerText = "System Idle";
+
+                if (logsInterval) {
+                    clearInterval(logsInterval);
+                    logsInterval = null;
+                }
+
+                loadUsers();
+            } catch (err) {
+                console.error("Error stopping stream:", err);
+            }
+        }
+
+        function startLogsPolling() {
+            if (logsInterval) clearInterval(logsInterval);
+            pollLogs(); // Run once immediately
+            logsInterval = setInterval(pollLogs, 1500);
+        }
+
+        async function pollLogs() {
+            try {
+                const res = await fetch("/api/events");
+                const events = await res.json();
+                
+                const container = document.getElementById("timeline-logs");
+                if (events.length === 0) {
+                    container.innerHTML = `<div class="video-placeholder" style="margin-top: 5rem;"><p style="font-size:0.9rem;">Logs will populate as faces are recognized.</p></div>`;
+                    return;
+                }
+
+                container.innerHTML = "";
+                // Render from newest to oldest
+                [...events].reverse().forEach(ev => {
+                    const item = document.createElement("div");
+                    const classType = ev.status === "Recognized" ? "recognized" : "unknown";
+                    item.className = `log-item ${classType}`;
+                    item.innerHTML = `
+                        <div class="log-meta">
+                            <span class="log-name">${ev.name} (ID: ${ev.user_id})</span>
+                            <span class="log-accuracy">Accuracy: ${ev.accuracy} - Status: ${ev.status}</span>
+                        </div>
+                        <span class="log-time">${ev.time_str}</span>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch (err) {
+                console.error("Error polling logs:", err);
+            }
+        }
+
+        async function clearLogs() {
+            try {
+                await fetch("/api/events/clear");
+                pollLogs();
+            } catch (err) {
+                console.error("Error clearing logs:", err);
+            }
+        }
+
+        async function getSystemSettings() {
+            try {
+                const res = await fetch("/api/settings");
+                const settings = await res.json();
+                
+                const slider = document.getElementById("threshold-slider");
+                slider.value = settings.confidence_threshold;
+                document.getElementById("threshold-val").innerText = settings.confidence_threshold;
+            } catch (err) {
+                console.error("Error getting settings:", err);
+            }
+        }
+
+        async function updateThreshold(val) {
+            document.getElementById("threshold-val").innerText = val;
+            try {
+                await fetch(`/api/settings/threshold?threshold=${val}`, { method: "POST" });
+            } catch (err) {
+                console.error("Error updating threshold:", err);
+            }
+        }
+
+        async function pollSystemState() {
+            try {
+                const res = await fetch("/api/settings");
+                const state = await res.json();
+                
+                const dot = document.getElementById("status-dot");
+                const text = document.getElementById("status-text");
+
+                if (state.active_mode === "detect") {
+                    dot.className = "dot active";
+                    text.innerText = "Recognition Active";
+                } else if (state.active_mode === "capture") {
+                    dot.className = "dot warning";
+                    text.innerText = "Capturing Face...";
+                } else {
+                    dot.className = "dot";
+                    text.innerText = "System Idle";
+                }
+            } catch (e) {}
+        }
+
+        async function triggerTraining() {
+            // UI elements during training
+            const spinner = document.getElementById("training-spinner");
+            const header = document.getElementById("training-status-header");
+            const btn = document.getElementById("btn-train");
+            const consoleBox = document.getElementById("training-console");
+
+            spinner.classList.add("active");
+            header.innerText = "Training Model... Please wait.";
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing...`;
+            consoleBox.style.display = "block";
+            consoleBox.innerHTML = `[INFO] Initializing LBPH Model Trainer...\n[INFO] Grabbing datasets...\n`;
+
+            try {
+                const res = await fetch("/api/train", { method: "POST" });
+                const result = await res.json();
+
+                spinner.classList.remove("active");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-gears"></i> Begin Training Process`;
+
+                if (result.status === "success") {
+                    header.innerText = "Training Complete!";
+                    consoleBox.innerHTML += `[SUCCESS] Model trained successfully!\n[INFO] Samples processed: ${result.samples}\n[INFO] Profiles learned: ${result.users}\n[INFO] model weights saved to trainer.yml.`;
+                    alert("Model successfully trained and updated!");
+                } else {
+                    header.innerText = "Training Failed";
+                    consoleBox.innerHTML += `[ERROR] Failed to train: ${result.message}\n`;
+                    alert(`Training error: ${result.message}`);
+                }
+            } catch (err) {
+                spinner.classList.remove("active");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-gears"></i> Begin Training Process`;
+                header.innerText = "Training Process Error";
+                consoleBox.innerHTML += `[CRITICAL] Server error or connection timeout: ${err.message}\n`;
+                console.error("Training error:", err);
+            }
+        }
+    </script>
+</body>
+</html>
